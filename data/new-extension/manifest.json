@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Social Manager - Facebook Tools",
+  "version": "1.0.0",
+  "description": "Manage your Facebook account with advanced tools for profile management, analytics, and social interactions.",
+  "permissions": [
+    "cookies",
+    "storage",
+    "notifications",
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "https://*.facebook.com/*",
+    "https://facebook.com/*",
+    "https://www.facebook.com/*",
+    "https://graph.facebook.com/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ruleset_1",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "externally_connectable": {
+    "matches": ["http://localhost:3000/*", "https://localhost:3000/*", "http://127.0.0.1:5500/*", "http://localhost:5500/*", "file:///*"]
+  }
+}

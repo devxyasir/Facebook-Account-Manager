@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Facebook Login</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+        .login-steps { background: #e7f3ff; padding: 15px; border-left: 4px solid #007bff; margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Facebook Extension Login Debug</h1>
+        
+        <div class="login-steps">
+            <h3>📋 Steps to Test Real Facebook Data:</h3>
+            <ol>
+                <li><strong>Login to Facebook:</strong> Open <a href="https://www.facebook.com" target="_blank">facebook.com</a> and login</li>
+                <li><strong>Reload Extension:</strong> Go to <code>chrome://extensions/</code> and reload the Facebook Manager extension</li>
+                <li><strong>Test Here:</strong> Click the buttons below to test extension functions</li>
+                <li><strong>Check Console:</strong> Open Developer Tools (F12) to see detailed logs</li>
+            </ol>
+        </div>
+
+        <div id="status-display"></div>
+        
+        <div style="margin: 20px 0;">
+            <button onclick="checkExtension()">1. Check Extension</button>
+            <button onclick="checkLogin()">2. Check Facebook Login</button>
+            <button onclick="fetchProfile()">3. Fetch Profile Data</button>
+            <button onclick="fetchAllData()">4. Fetch All Data</button>
+            <button onclick="clearLogs()">Clear Logs</button>
+        </div>
+
+        <div>
+            <h3>📊 Response Logs:</h3>
+            <pre id="logs"></pre>
+        </div>
+        
+        <div>
+            <h3>🍪 Cookie Status:</h3>
+            <pre id="cookie-info"></pre>
+        </div>
+    </div>
+
+    <script>
+        let logs = [];
+        
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            logs.push(`[${timestamp}] ${type.toUpperCase()}: ${message}`);
+            updateLogDisplay();
+        }
+        
+        function updateLogDisplay() {
+            document.getElementById('logs').textContent = logs.slice(-20).join('\n');
+            
+            // Also show cookie info
+            document.getElementById('cookie-info').textContent = `
+Document Domain: ${document.domain}
+Document Cookie: ${document.cookie ? 'Cookies present' : 'No cookies found'}
+User Agent: ${navigator.userAgent.substring(0, 100)}...`;
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status-display');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        function clearLogs() {
+            logs = [];
+            updateLogDisplay();
+            showStatus('Logs cleared', 'info');
+        }
+        
+        // Direct extension communication
+        const EXTENSION_ID = 'ohpdopceccdcikodknhpjkkaaekbnchh'; // Update with your actual extension ID
+        let extensionConnected = false;
+        
+        function sendMessageToExtension(message, callback) {
+            if (typeof chrome === 'undefined' || !chrome.runtime) {
+                showStatus('❌ Chrome extension API not available', 'error');
+                return;
+            }
+            
+            chrome.runtime.sendMessage(EXTENSION_ID, message, (response) => {
+                if (chrome.runtime.lastError) {
+                    addLog(`❌ Extension error: ${chrome.runtime.lastError.message}`, 'error');
+                    showStatus('❌ Extension not found or not responding', 'error');
+                    return;
+                }
+                
+                addLog(`📡 Response: ${JSON.stringify(response, null, 2)}`, 'info');
+                
+                if (response.loginRequired) {
+                    showStatus('⚠️ Facebook Login Required - Please login to Facebook first!', 'warning');
+                } else if (response.success && response.data) {
+                    showStatus('✅ Real Facebook Data Retrieved!', 'success');
+                    extensionConnected = true;
+                } else if (response.error) {
+                    showStatus(`❌ Error: ${response.error}`, 'error');
+                }
+                
+                if (callback) callback(response);
+            });
+        }
+        
+        function checkExtension() {
+            addLog('Checking for extension...', 'info');
+            showStatus('🔄 Checking Extension Connection...', 'info');
+            
+            sendMessageToExtension({ action: 'checkLogin' }, (response) => {
+                if (response) {
+                    extensionConnected = true;
+                    showStatus('✅ Extension Connected', 'success');
+                } else {
+                    showStatus('❌ Extension Not Connected - Please reload extension', 'error');
+                }
+            });
+        }
+        
+        function checkLogin() {
+            addLog('Checking Facebook login status...', 'info');
+            showStatus('🔄 Checking Facebook Login...', 'info');
+            sendMessageToExtension({ action: 'checkLogin' });
+        }
+        
+        function fetchProfile() {
+            addLog('Fetching Facebook profile...', 'info');
+            showStatus('🔄 Fetching Profile Data...', 'info');
+            sendMessageToExtension({ action: 'fetchProfile' });
+        }
+        
+        function fetchAllData() {
+            addLog('Fetching all Facebook data...', 'info');
+            showStatus('🔄 Fetching All Facebook Data...', 'info');
+            sendMessageToExtension({ 
+                action: 'fetchAllFacebookData', 
+                params: { forceRefresh: true } 
+            });
+        }
+        
+        // Initialize
+        updateLogDisplay();
+        addLog('Debug page loaded - click "Check Extension" to start', 'info');
+    </script>
+</body>
+</html>
